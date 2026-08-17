@@ -1,0 +1,343 @@
+import type { HarnessSlug, RunRecord } from "./index";
+/**
+ * The state a driver reports for a job via `POST /jobs/{id}/status`.
+ */
+export type DriverState = "starting" | "running" | "succeeded" | "failed";
+/**
+ * The body of `POST /jobs`: what to run, with what, against which model. The
+ * canonical launch shape — stored verbatim and handed to the driver when the job
+ * is claimed.
+ */
+export type LaunchBody = {
+    /**
+     * Test-case slug to run (e.g. `carom`).
+     */
+    testCase: string;
+    /**
+     * Exact, immutable test-case version (e.g. `v1.0.0`).
+     */
+    version: string;
+    /**
+     * Variant to run (e.g. `base`).
+     */
+    variant: string;
+    /**
+     * Agent harness to drive.
+     */
+    harness: HarnessSlug;
+    /**
+     * Opaque model id passed to the harness.
+     */
+    model: string;
+    /**
+     * Built-in orchestrator slug that conducts the harness sessions (e.g.
+     * `one-shot` or `ralph`). Omit for the `one-shot` default.
+     */
+    orchestrator?: string;
+    /**
+     * Optional override for the maximum harness runtime, in seconds.
+     */
+    maxRuntimeSeconds?: number;
+    /**
+     * Optional harness authentication mode for this run (`auto`, `subscription`,
+     * or `api-key`). Omitted keeps the default behavior (API-key, preferring a
+     * subscription only when its credentials are available). The driver applies
+     * it by setting `TCAB_AUTH_MODE` before the engine resolves auth, so a console
+     * can request subscription mode for a backend-driven run (the only way to run
+     * the subscription-only Antigravity harness on the cluster path).
+     */
+    authMode?: string;
+    /**
+     * How many times to automatically retry this run after a terminal failure the
+     * Test Cabinet (or a catastrophic build) is responsible for — an
+     * [`Infrastructure`](crate::run_record::RunState::Infrastructure) error or a
+     * [`Catastrophic`](crate::run_record::RunState::Catastrophic) build. A
+     * [`TimedOut`](crate::run_record::RunState::TimedOut) or
+     * [`Completed`](crate::run_record::RunState::Completed) outcome is the model's,
+     * not a fault to retry, and a user cancel is never retried.
+     *
+     * The default is `1` (one retry) when omitted, so the total attempts allowed is
+     * `1 + retry_count`: the initial attempt plus up to `retry_count` retries.
+     * `0` disables retries; the backend clamps the value to a sane maximum. This is
+     * the field the run form sends; absent → treated as `1` by the backend.
+     */
+    retryCount?: number;
+};
+/**
+ * The claimed job the dispatcher receives from `POST /jobs/next`: the id, the
+ * per-job driver token, and the launch request to run.
+ */
+export type ClaimedJob = {
+    /**
+     * The claimed job's id.
+     */
+    jobId: string;
+    /**
+     * The per-job token the driver presents to stream this job's progress back.
+     */
+    jobToken: string;
+    /**
+     * The launch request to run.
+     */
+    request: LaunchBody;
+};
+/**
+ * The body of `POST /jobs/{id}/status`: the new driver state, plus the produced
+ * record on success or the reason on failure.
+ */
+export type StatusUpdate = {
+    /**
+     * The state the driver is reporting.
+     */
+    state: DriverState;
+    /**
+     * The produced run record, required when `state` is `succeeded`. Its `links`
+     * are authoritative and stored with it.
+     */
+    record?: RunRecord;
+    /**
+     * A human-readable failure reason, used when `state` is `failed`.
+     */
+    detail?: string;
+};
+/**
+ * A job's lifecycle state on the wire.
+ */
+export type JobState = "queued" | "pending" | "dispatched" | "starting" | "running" | "succeeded" | "failed" | "canceled";
+/**
+ * A run's display identity, lifted from its launch request so the active-run
+ * list and completion notifications can describe a job without its (not-yet-
+ * produced) record. Flattened in JSON to the console's `InProgressRun` shape.
+ */
+export type JobSummary = {
+    /**
+     * The test-case slug being run (e.g. `carom`).
+     */
+    testCaseSlug: string;
+    /**
+     * The exact, immutable test-case version being run (e.g. `v1.0.0`), fixed at
+     * enqueue — so the active-run list can show it before the run produces a record.
+     */
+    testCaseVersion: string;
+    /**
+     * The variant being run (e.g. `base`).
+     */
+    variant: string;
+    /**
+     * The harness driving the run, as its slug string.
+     */
+    harnessSlug: string;
+    /**
+     * The opaque model id passed to the harness.
+     */
+    modelId: string;
+};
+/**
+ * One in-flight job, as `GET /jobs/active` reports it: the live/job id, the
+ * run's display identity (flattened), and its current state.
+ */
+export type ActiveJobOut = {
+    /**
+     * The job/stream id (`POST /jobs` returns this).
+     */
+    runId: string;
+    /**
+     * The job's current lifecycle state.
+     */
+    state: JobState;
+    /**
+     * The test-case slug being run (e.g. `carom`).
+     */
+    testCaseSlug: string;
+    /**
+     * The exact, immutable test-case version being run (e.g. `v1.0.0`), fixed at
+     * enqueue — so the active-run list can show it before the run produces a record.
+     */
+    testCaseVersion: string;
+    /**
+     * The variant being run (e.g. `base`).
+     */
+    variant: string;
+    /**
+     * The harness driving the run, as its slug string.
+     */
+    harnessSlug: string;
+    /**
+     * The opaque model id passed to the harness.
+     */
+    modelId: string;
+};
+/**
+ * A job's status, as `GET /jobs/{id}` reports it.
+ */
+export type JobStatusOut = {
+    /**
+     * The job id.
+     */
+    id: string;
+    /**
+     * Where the job is in its lifecycle.
+     */
+    state: JobState;
+    /**
+     * The produced run record's id, present once `state` is `succeeded` and the
+     * run was completed (the row the console navigates to).
+     */
+    recordId?: string;
+    /**
+     * A human-readable failure reason, present when `state` is `failed`.
+     */
+    detail?: string;
+};
+/**
+ * The response to a successful `POST /jobs`: the enqueued job's id and where to
+ * observe it. The backend constructs it; a queue client reads `job_id` to begin
+ * watching the run (and may reconstruct the status/live URLs from it).
+ */
+export type LaunchAck = {
+    /**
+     * The id of the enqueued job.
+     */
+    jobId: string;
+    /**
+     * Where to poll the job's status.
+     */
+    statusUrl: string;
+    /**
+     * Where to stream the job's live progress (NDJSON).
+     */
+    liveUrl: string;
+};
+/**
+ * The body of `POST /jobs/batch`: many launch requests to enqueue in one call.
+ * Each entry is the same shape as a single `POST /jobs` body, so the two enqueue
+ * paths never drift on what a run request carries. The batch analogue of a single
+ * [`LaunchBody`] — used when a console fans a whole set of runs out at once (the
+ * coverage matrix's still-missing runs, the new-run form's combinations × runs).
+ */
+export type LaunchBatchBody = {
+    /**
+     * The runs to enqueue, in the order the caller wants them reported back.
+     */
+    runs: Array<LaunchBody>;
+};
+/**
+ * One entry in a batch launch's response, aligned by index to the request's
+ * `runs`. Carries the enqueued job id on success, or a human-readable reason for a
+ * run that could not be enqueued — a single rejected run (e.g. a malformed request)
+ * never aborts the rest of the batch, mirroring the per-item isolation the console
+ * had when it launched runs one request at a time.
+ */
+export type LaunchBatchItem = {
+    /**
+     * The enqueued job's id, present when this run was accepted.
+     */
+    jobId?: string;
+    /**
+     * Why this run was rejected, present when it was not enqueued.
+     */
+    error?: string;
+};
+/**
+ * The response to `POST /jobs/batch`: one [`LaunchBatchItem`] per requested run,
+ * in request order.
+ */
+export type LaunchBatchAck = {
+    /**
+     * One result per requested run, aligned by index to the request's `runs`.
+     */
+    jobs: Array<LaunchBatchItem>;
+};
+/**
+ * Whether a finished run produced a record. `completed` carries a record id to
+ * open; `failed` carries a reason.
+ */
+export type NotificationOutcome = "completed" | "failed";
+/**
+ * The kind of a [`Notification`]. Only [`Self::RunCompleted`] exists today;
+ * modeled as an enum so it is part of the generated contract and the console can
+ * switch on it as more are added.
+ */
+export type NotificationKind = "run-completed";
+/**
+ * A worker-wide notification that a run reached a terminal state. Carries the
+ * run's display identity (flattened to the console's notification shape) plus
+ * how it ended. Delivered over `GET /notifications` (SSE).
+ */
+export type Notification = {
+    /**
+     * The notification kind. Only `run-completed` exists today.
+     */
+    kind: NotificationKind;
+    /**
+     * The job id the run was observed under.
+     */
+    jobId: string;
+    /**
+     * How the run ended.
+     */
+    outcome: NotificationOutcome;
+    /**
+     * The persisted run record's id the console links the alert to: the produced
+     * record's id for a `completed` run, the job id for a `failed` one.
+     */
+    recordId?: string;
+    /**
+     * A human-readable failure reason, present when `outcome` is `failed`.
+     */
+    message?: string;
+    /**
+     * The test-case slug being run (e.g. `carom`).
+     */
+    testCaseSlug: string;
+    /**
+     * The exact, immutable test-case version being run (e.g. `v1.0.0`), fixed at
+     * enqueue — so the active-run list can show it before the run produces a record.
+     */
+    testCaseVersion: string;
+    /**
+     * The variant being run (e.g. `base`).
+     */
+    variant: string;
+    /**
+     * The harness driving the run, as its slug string.
+     */
+    harnessSlug: string;
+    /**
+     * The opaque model id passed to the harness.
+     */
+    modelId: string;
+};
+/**
+ * The body of `GET /config`: the console's client-side configuration.
+ */
+export type ClientConfig = {
+    /**
+     * The artifact service's public base URL, or `null` when artifacts are not
+     * served separately. The console resolves a pre-publish run's build and media
+     * links against it.
+     */
+    artifactsUrl?: string;
+    /**
+     * The arena service's public base URL, or `null` when adversarial execution is
+     * not served separately. The console POSTs matches/tournaments and streams live
+     * tournament progress against it; the adversarial run UI degrades when absent.
+     */
+    arenaUrl?: string;
+    /**
+     * Grafana's base URL, or `null` when the deployment runs no observability
+     * stack. The console uses it to link a run to the traces it emitted; absent,
+     * that link is simply not rendered.
+     */
+    grafanaUrl?: string;
+    /**
+     * The public snapshot bucket's **read** base URL, or `null` when the deployment
+     * publishes no public snapshot. The client joins it with the deterministic keys
+     * it derives — today an asset-generation variant's published reference frames,
+     * `media/references/<slug>/<version>/<variant>/frames/<index>.png`. This is never
+     * the S3 write endpoint (`TCAB_R2_ENDPOINT`), which is credentialed and stays
+     * server-side.
+     */
+    snapshotUrl?: string;
+};
+//# sourceMappingURL=jobs-api.d.ts.map

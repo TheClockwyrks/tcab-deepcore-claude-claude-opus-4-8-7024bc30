@@ -1,0 +1,255 @@
+{
+  "dimensions": 2,
+  "field": {
+    "width": 340,
+    "height": 340
+  },
+  "durationMs": 1200,
+  "fps": 30,
+  "loop": false,
+  "emitters": [
+    {
+      "name": "flash",
+      "shape": "point",
+      "position": [
+        170.0,
+        170.0,
+        0.0
+      ],
+      "extent": {
+        "radius": 1.0,
+        "size": [
+          1.0,
+          1.0,
+          0.0
+        ]
+      },
+      "emission": {
+        "mode": "burst",
+        "count": 1,
+        "atMs": 0.0
+      },
+      "lifetimeMs": 350.0,
+      "lifetimeSpread": 0.0,
+      "speed": 0.0,
+      "speedSpread": 0.0,
+      "direction": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "coneAngle": 0.0,
+      "seed": 20,
+      "forces": {},
+      "particle": {
+        "sizeCurve": {
+          "interp": "ease-out",
+          "from": 50.0,
+          "to": 4.0
+        },
+        "opacityCurve": {
+          "interp": "ease-out",
+          "from": 1.0,
+          "to": 0.0
+        },
+        "colorGradient": [
+          {
+            "color": "#ffffff",
+            "at": 0.0
+          },
+          {
+            "color": "#ffe9a0",
+            "at": 0.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "fireball",
+      "shape": "disc",
+      "position": [
+        170.0,
+        170.0,
+        0.0
+      ],
+      "extent": {
+        "radius": 30.0,
+        "size": [
+          1.0,
+          1.0,
+          0.0
+        ]
+      },
+      "emission": {
+        "mode": "burst",
+        "count": 90,
+        "atMs": 0.0
+      },
+      "lifetimeMs": 900.0,
+      "lifetimeSpread": 250.0,
+      "speed": 320.0,
+      "speedSpread": 120.0,
+      "direction": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "coneAngle": 360.0,
+      "seed": 21,
+      "forces": {
+        "drag": 1.2
+      },
+      "particle": {
+        "sizeCurve": {
+          "interp": "ease-out",
+          "from": 4.0,
+          "to": 0.0
+        },
+        "opacityCurve": {
+          "interp": "linear",
+          "from": 1.0,
+          "to": 0.0
+        },
+        "colorGradient": [
+          {
+            "color": "#ffffe0",
+            "at": 0.0
+          },
+          {
+            "color": "#ffd23a",
+            "at": 0.0
+          },
+          {
+            "color": "#ff6a2a",
+            "at": 0.0
+          },
+          {
+            "color": "#ff4a2a",
+            "at": 0.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "shockwave",
+      "shape": "disc",
+      "position": [
+        170.0,
+        170.0,
+        0.0
+      ],
+      "extent": {
+        "radius": 6.0,
+        "size": [
+          1.0,
+          1.0,
+          0.0
+        ]
+      },
+      "emission": {
+        "mode": "burst",
+        "count": 40,
+        "atMs": 0.0
+      },
+      "lifetimeMs": 500.0,
+      "lifetimeSpread": 0.0,
+      "speed": 560.0,
+      "speedSpread": 0.0,
+      "direction": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "coneAngle": 360.0,
+      "seed": 22,
+      "forces": {
+        "drag": 3.0
+      },
+      "particle": {
+        "sizeCurve": {
+          "interp": "linear",
+          "from": 3.0,
+          "to": 0.5
+        },
+        "opacityCurve": {
+          "interp": "linear",
+          "from": 1.0,
+          "to": 0.0
+        },
+        "colorGradient": [
+          {
+            "color": "#ffe9a0",
+            "at": 0.0
+          },
+          {
+            "color": "#ff8a3a",
+            "at": 0.0
+          }
+        ],
+        "stretch": 4.0
+      }
+    },
+    {
+      "name": "debris",
+      "shape": "point",
+      "position": [
+        170.0,
+        170.0,
+        0.0
+      ],
+      "extent": {
+        "radius": 1.0,
+        "size": [
+          1.0,
+          1.0,
+          0.0
+        ]
+      },
+      "emission": {
+        "mode": "burst",
+        "count": 50,
+        "atMs": 0.0
+      },
+      "lifetimeMs": 1100.0,
+      "lifetimeSpread": 0.0,
+      "speed": 380.0,
+      "speedSpread": 160.0,
+      "direction": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "coneAngle": 360.0,
+      "seed": 23,
+      "forces": {
+        "gravity": -800.0,
+        "drag": 0.4
+      },
+      "particle": {
+        "sizeCurve": {
+          "interp": "linear",
+          "from": 1.4,
+          "to": 0.4
+        },
+        "opacityCurve": {
+          "interp": "linear",
+          "from": 1.0,
+          "to": 0.2
+        },
+        "colorGradient": [
+          {
+            "color": "#8a1e10",
+            "at": 0.0
+          },
+          {
+            "color": "#3a1512",
+            "at": 0.0
+          }
+        ],
+        "stretch": 2.0
+      }
+    }
+  ],
+  "forces": {},
+  "subEmitters": []
+}

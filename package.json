@@ -2,11 +2,19 @@
   "name": "deepcore",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "description": "Deepcore — a subterranean dig-and-build game that runs entirely in the browser, whose art, animation, effects, and audio the build produces itself.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview"
+  },
   "dependencies": {
     "@test-cabinet/particle-runtime": "file:./.tcab/packages/@test-cabinet/particle-runtime"
   },
   "devDependencies": {
-    "playwright": "1.61.0"
+    "playwright": "1.61.0",
+    "typescript": "5.6.3",
+    "vite": "5.4.10"
   }
 }
